@@ -1,21 +1,28 @@
-const express = require('express')
-const routes = express.Router()
+const express = require("express");
 const app = express();
-const PORT = process.env.PORT || 4000
+
+require("dotenv").config();
+
+const connectDB = require("./config/db");
+
 const productRoute = require("./routes/productRoute");
 const categoryRoute = require("./routes/categoryRoute");
-const orderRoute = require("./routes/orderRoute")
+const orderRoute = require("./routes/orderRoute");
 
-require('dotenv').config()
+const PORT = process.env.PORT || 4000;
 
-const connectDB = require("./config/db")
-connectDB()
+// Connect Database
+connectDB();
 
-app.use(express.json())
+// Middleware
+app.use(express.json());
+
+// Routes
 app.use("/api/products", productRoute);
 app.use("/api/categories", categoryRoute);
-app.use("/api/orders", orderRoute)
+app.use("/api/orders", orderRoute);
 
-app.listen(PORT, ()=>{
-    console.log(`server is running on ${PORT}`)
-})
+// Start Server
+app.listen(PORT, () => {
+    console.log(`🚀 Server running on port ${PORT}`);
+});

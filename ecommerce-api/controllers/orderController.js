@@ -1,11 +1,38 @@
 const Order = require("../models/Order");
+const Product = require("../models/Product");
 
 const createOrder = async (req, res) => {
   try {
-    const order = await Order.create(req.body);
+    let totalPrice = 0;
+    for (const item of req.body.products) {
+    const product = await Product.findById(item.product);
+    if (!product) {
+      return res.status(404).json({
+        success: false,
+        message: `Product with ID ${item.product} not found`,
+      })
+    }
+    if (item.quantity > product.stock) {
+    return res.status(400).json({
+    success: false,
+    message: `${product.name} has only ${product.stock} item(s) left in stock`,
+  });
+  }
+    totalPrice += product.price * item.quantity;
+    product.stock -= item.quantity;
+    await product.save();
+    }
+
+    const order = await Order.create({
+      customerName: req.body.customerName,
+      customerEmail: req.body.customerEmail,
+      products: req.body.products,
+      totalPrice,
+    });
 
     res.status(201).json({
       success: true,
+      message: "Order placed successfully",
       data: order,
     });
   } catch (error) {
@@ -19,7 +46,7 @@ const createOrder = async (req, res) => {
 
 const getOrders = async (req, res) => {
   try {
-    const orders = await Order.find().populate("products.product");
+    const orders = await Order.find().populate("products.product") .sort("-createdAt").lean();;
 
     res.status(200).json({
       success: true,
@@ -36,8 +63,11 @@ const getOrders = async (req, res) => {
 
 const getOrder = async (req, res) => {
   try {
-    const order = await Order.findById(req.params.id)
-      .populate("products.product");
+   const order = await Order.findById(req.params.id)
+    .populate({
+    path: "products.product",
+    select: "name price brand stock"
+});
 
     if (!order) {
       return res.status(404).json({
@@ -52,7 +82,12 @@ const getOrder = async (req, res) => {
     });
 
   } catch (error) {
-
+    if (error.name === "CastError") {
+  return res.status(400).json({
+    success: false,
+    message: "Invalid Order ID",
+  });
+}
     res.status(500).json({
       success: false,
       message: error.message,
@@ -86,7 +121,12 @@ const updateOrder = async (req, res) => {
     });
 
   } catch (error) {
-
+    if (error.name === "CastError") {
+  return res.status(400).json({
+    success: false,
+    message: "Invalid Order ID",
+  });
+   }
     res.status(500).json({
       success: false,
       message: error.message,

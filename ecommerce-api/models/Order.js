@@ -4,12 +4,15 @@ const orderSchema = new mongoose.Schema(
   {
     customerName: {
       type: String,
-      required: true,
+      required: [true, "Customer name is required"],
+      trim: true,
     },
 
     customerEmail: {
       type: String,
-      required: true,
+      required: [true, "Customer email is required"],
+      trim: true,
+      lowercase: true,
     },
 
     products: [
@@ -23,7 +26,7 @@ const orderSchema = new mongoose.Schema(
         quantity: {
           type: Number,
           required: true,
-          min: 1,
+          min: [1, "Quantity must be at least 1"],
         },
       },
     ],
@@ -31,6 +34,7 @@ const orderSchema = new mongoose.Schema(
     totalPrice: {
       type: Number,
       required: true,
+      min: [0, "Total price cannot be negative"],
     },
 
     status: {
@@ -43,5 +47,8 @@ const orderSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+
+orderSchema.index({ status: 1 });
+orderSchema.index({ customerEmail: 1 });
 
 module.exports = mongoose.model("Order", orderSchema);
